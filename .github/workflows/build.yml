@@ -5,23 +5,29 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Reassemble site content
+        run: |
+          mkdir -p www
+          cat www-parts/index.html.gz.part* | gunzip > www/index.html
+          ls -lh www/index.html
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: "17" }
       - uses: gradle/actions/setup-gradle@v3
         with: { gradle-version: "8.7" }
       - name: Build APK
         working-directory: android
-        run: gradle assembleRelease --no-daemon
+        run: gradle assembleRelease --no-daemon --stacktrace
       - uses: actions/upload-artifact@v4
         with: { name: redmapdead-apk, path: android/app/build/outputs/apk/release/*.apk }
   ipa:
-    runs-on: macos-latest
+    runs-on: macos-14
     steps:
       - uses: actions/checkout@v4
       - name: Build unsigned IPA
         run: |
           set -e
-          mkdir -p build/Payload/redmapdead.app
+          mkdir -p www build/Payload/redmapdead.app
+          cat www-parts/index.html.gz.part* | gunzip > www/index.html
           cp www/index.html build/Payload/redmapdead.app/
           cp ios/redmapdead/Info.plist build/Payload/redmapdead.app/
           xcrun -sdk iphoneos swiftc -O -target arm64-apple-ios15.0 \
